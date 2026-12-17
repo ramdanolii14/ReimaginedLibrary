@@ -19,7 +19,7 @@ export function isVideoFile(mimeType: string, originalName: string): boolean {
  * segment sizes are approximate rather than fixed byte blocks.
  */
 export async function createHlsStream(sourcePath: string, outputDirectory: string): Promise<boolean> {
-  const playlistPath = path.join(outputDirectory, "index.m3u8");
+  const playlistPath = "index.m3u8";
 
   try {
     await mkdir(outputDirectory, { recursive: true });
@@ -49,11 +49,12 @@ export async function createHlsStream(sourcePath: string, outputDirectory: strin
       "-hls_playlist_type", "vod",
       "-hls_segment_type", "mpegts",
       "-hls_flags", "independent_segments",
-      "-hls_segment_filename", path.join(outputDirectory, "segment_%05d.ts"),
+      "-hls_segment_filename", "segment_%05d.ts",
       playlistPath,
     ], {
       timeout: 30 * 60 * 1000,
       maxBuffer: 8 * 1024 * 1024,
+      cwd: outputDirectory,
     });
 
     const entries = await readdir(outputDirectory);

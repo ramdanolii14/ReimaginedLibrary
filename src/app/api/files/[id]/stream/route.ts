@@ -76,6 +76,12 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     ".mov": "video/quicktime",
     ".webm": "video/webm",
     ".ogv": "video/ogg",
+    ".avi": "video/x-msvideo",
+    ".mkv": "video/x-matroska",
+    ".mpeg": "video/mpeg",
+    ".mpg": "video/mpeg",
+    ".3gp": "video/3gpp",
+    ".ts": "video/mp2t",
   };
   const contentType = file.mime_type.startsWith("video/")
     ? file.mime_type

@@ -72,7 +72,7 @@ export async function PATCH(
   }
 
   const slugBase = slugify(title).slice(0, 140) || "file";
-  const slug = \`\${slugBase}-\${current.stored_name.slice(0, 8)}\`;
+  const slug = `${slugBase}-${current.stored_name.slice(0, 8)}`;
 
   try {
     const updatedSlug = await updateFileRecord(id, {
@@ -90,8 +90,8 @@ export async function PATCH(
     revalidatePath("/");
     revalidatePath("/admin");
     revalidatePath("/admin/files");
-    revalidatePath(\`/files/\${current.slug}\`);
-    revalidatePath(\`/files/\${updatedSlug}\`);
+    revalidatePath(`/files/${current.slug}`);
+    revalidatePath(`/files/${updatedSlug}`);
 
     return NextResponse.json({ ok: true, slug: updatedSlug });
   } catch (error) {
@@ -152,13 +152,13 @@ export async function DELETE(
     const cleanupResults = await Promise.allSettled(cleanup);
     const failedCleanup = cleanupResults.filter((result) => result.status === "rejected");
     if (failedCleanup.length) {
-      console.warn(\`File \${id} was removed from the database, but some stored assets could not be cleaned up.\`);
+      console.warn(`File ${id} was removed from the database, but some stored assets could not be cleaned up.`);
     }
 
     revalidatePath("/");
     revalidatePath("/admin");
     revalidatePath("/admin/files");
-    revalidatePath(\`/files/\${current.slug}\`);
+    revalidatePath(`/files/${current.slug}`);
 
     return NextResponse.json({ ok: true });
   } catch (error) {

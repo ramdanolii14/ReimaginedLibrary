@@ -39,7 +39,18 @@ export default async function FileDetailPage({ params }: FilePageProps) {
       <div className="detail-layout">
         <div className="detail-main">
           <p className="eyebrow"><span className="eyebrow-line" /> Archive record / {file.id.slice(0, 8).toUpperCase()}</p>
-          <div className="detail-file-mark"><Visual size={34} strokeWidth={1.35} /><span>{getExtension(file.original_name)}</span></div>
+
+          {file.thumbnail_name ? (
+            <div className="detail-preview">
+              <img
+                src={`/api/files/${file.id}/thumbnail`}
+                alt={`Preview of ${file.original_name}`}
+              />
+            </div>
+          ) : (
+            <div className="detail-file-mark"><Visual size={34} strokeWidth={1.35} /><span>{getExtension(file.original_name)}</span></div>
+          )}
+
           <h1>{file.title}</h1>
           <p className="detail-description">{file.description || "No description has been added to this record."}</p>
           <div className="detail-tags">

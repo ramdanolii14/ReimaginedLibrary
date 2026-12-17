@@ -78,7 +78,7 @@ export async function listFiles(options: { q?: string; tag?: string; limit?: num
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const result = await query<FileRecord>(
-    `${FILE_SELECT} ${where} GROUP BY f.id ORDER BY f.created_at DESC LIMIT ${values.length - 1} OFFSET ${values.length}`,
+    `${FILE_SELECT} ${where} GROUP BY f.id ORDER BY f.created_at DESC LIMIT $${values.length - 1} OFFSET $${values.length}`,
     values,
   );
   return result.rows;

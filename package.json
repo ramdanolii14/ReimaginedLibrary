@@ -8,7 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "thumbnails:generate": "tsx scripts/generate-thumbnails.ts",
-    "media:generate": "tsx scripts/generate-thumbnails.ts"
+    "media:generate": "tsx scripts/generate-thumbnails.ts",
+    "dev:lan": "next dev --hostname 0.0.0.0",
+    "start:lan": "next start --hostname 0.0.0.0"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

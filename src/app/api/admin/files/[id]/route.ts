@@ -4,7 +4,6 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { deleteFileRecord, getFileById, updateFileRecord } from "@/lib/files";
-import { slugify } from "@/lib/slugify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,8 +70,8 @@ export async function PATCH(
     return NextResponse.json({ error: "File not found." }, { status: 404 });
   }
 
-  const slugBase = slugify(title).slice(0, 140) || "file";
-  const slug = `${slugBase}-${current.stored_name.slice(0, 8)}`;
+  // Keep the public slug stable so existing shared links continue to work.
+  const slug = current.slug;
 
   try {
     const updatedSlug = await updateFileRecord(id, {

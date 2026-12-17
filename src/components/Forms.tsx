@@ -71,10 +71,10 @@ export function UploadForm() {
   } | null>(null);
 
   function formatProgressSize(value: number): string {
-    if (value < 1024) return \`\${value} B\`;
+    if (value < 1024) return `${value} B`;
     const units = ["KB", "MB", "GB", "TB"];
     const exponent = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length);
-    return \`\${(value / 1024 ** exponent).toFixed(1)} \${units[exponent - 1]}\`;
+    return `${(value / 1024 ** exponent).toFixed(1)} ${units[exponent - 1]}`;
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -126,7 +126,7 @@ export function UploadForm() {
       setProgress((current) => current
         ? { ...current, percentage: 100, stage: "processing" }
         : current);
-      router.push(\`/files/\${result.slug}\`);
+      router.push(`/files/${result.slug}`);
       router.refresh();
       setLoading(false);
     });
@@ -192,16 +192,16 @@ export function UploadForm() {
             <strong>{progress.percentage}%</strong>
           </div>
           <div
-            className={\`upload-progress-track\${progress.stage === "processing" ? " is-processing" : ""}\`}
+            className={`upload-progress-track${progress.stage === "processing" ? " is-processing" : ""}`}
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress.percentage}
           >
-            <span className="upload-progress-fill" style={{ width: \`\${progress.percentage}%\` }} />
+            <span className="upload-progress-fill" style={{ width: `${progress.percentage}%` }} />
           </div>
           <div className="upload-progress-foot">
-            <span>{formatProgressSize(progress.loaded)}{progress.total > 0 ? \` / \${formatProgressSize(progress.total)}\` : ""}</span>
+            <span>{formatProgressSize(progress.loaded)}{progress.total > 0 ? ` / ${formatProgressSize(progress.total)}` : ""}</span>
             <span>{progress.stage === "uploading" ? "Transferring bytes to server" : "Generating previews and video stream"}</span>
           </div>
         </div>

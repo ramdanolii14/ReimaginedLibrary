@@ -44,7 +44,7 @@ const FILE_SELECT = `
   LEFT JOIN tags t ON t.id = ft.tag_id
 `;
 
-export async function listFiles(options: { q?: string; tag?: string; limit?: number } = {}): Promise<FileRecord[]> {
+export async function listFiles(options: { q?: string; tag?: string; limit?: number; offset?: number } = {}): Promise<FileRecord[]> {
   const conditions: string[] = [];
   const values: unknown[] = [];
 
@@ -73,14 +73,41 @@ export async function listFiles(options: { q?: string; tag?: string; limit?: num
   }
 
   const limit = Math.min(Math.max(options.limit ?? 24, 1), 100);
-  values.push(limit);
+  const offset = Math.max(0, Math.floor(options.offset ?? 0));
+  values.push(limit, offset);
   const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const result = await query<FileRecord>(
-    `${FILE_SELECT} ${where} GROUP BY f.id ORDER BY f.created_at DESC LIMIT $${values.length}`,
+    `${FILE_SELECT} ${where} GROUP BY f.id ORDER BY f.created_at DESC LIMIT ${values.length - 1} OFFSET ${values.length}`,
     values,
   );
   return result.rows;
+}
+
+export async function countFiles(search = ""): Promise<number> {
+  const term = search.trim().slice(0, 100);
+  const values: unknown[] = [];
+  let where = "";
+
+  if (term) {
+    values.push(`%${term}%`);
+    where = `WHERE (
+      f.title ILIKE $1
+      OR f.description ILIKE $1
+      OR f.original_name ILIKE $1
+      OR EXISTS (
+        SELECT 1 FROM file_tags search_ft
+        JOIN tags search_t ON search_t.id = search_ft.tag_id
+        WHERE search_ft.file_id = f.id AND search_t.name ILIKE $1
+      )
+    )`;
+  }
+
+  const result = await query<{ total: string }>(
+    `SELECT COUNT(*)::text AS total FROM files f ${where}`,
+    values,
+  );
+  return Number(result.rows[0]?.total || 0);
 }
 
 async function findFile(column: "slug" | "id", value: string): Promise<FileRecord | null> {
@@ -147,6 +174,75 @@ export async function getStreamFileById(id: string): Promise<StreamFileMetadata 
   });
 
   return file;
+}
+
+export function invalidateStreamFileCache(id: string): void {
+  streamFileCache.delete(id);
+}
+
+export async function updateFileRecord(
+  id: string,
+  input: { title: string; slug: string; description: string; originalName: string; tags: string[] },
+): Promise<string | null> {
+  const client = await getPool().connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const updated = await client.query<{ slug: string }>(
+      `UPDATE files
+       SET title = $2, slug = $3, description = $4, original_name = $5, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING slug`,
+      [id, input.title, input.slug, input.description, input.originalName],
+    );
+
+    if (!updated.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query("DELETE FROM file_tags WHERE file_id = $1", [id]);
+
+    for (const name of input.tags) {
+      const tagSlug = slugify(name).slice(0, 50);
+      if (!tagSlug) continue;
+
+      const tagResult = await client.query<{ id: string }>(
+        `INSERT INTO tags (name, slug) VALUES ($1, $2)
+         ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
+         RETURNING id::text AS id`,
+        [name, tagSlug],
+      );
+
+      await client.query(
+        "INSERT INTO file_tags (file_id, tag_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        [id, tagResult.rows[0].id],
+      );
+    }
+
+    await client.query("DELETE FROM tags t WHERE NOT EXISTS (SELECT 1 FROM file_tags ft WHERE ft.tag_id = t.id)");
+    await client.query("COMMIT");
+    return updated.rows[0].slug;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function deleteFileRecord(
+  id: string,
+): Promise<{ stored_name: string; thumbnail_name: string | null } | null> {
+  const result = await query<{ stored_name: string; thumbnail_name: string | null }>(
+    "DELETE FROM files WHERE id = $1 RETURNING stored_name, thumbnail_name",
+    [id],
+  );
+
+  if (!result.rows[0]) return null;
+  invalidateStreamFileCache(id);
+  return result.rows[0];
 }
 
 export async function getArchiveStats(): Promise<ArchiveStats> {

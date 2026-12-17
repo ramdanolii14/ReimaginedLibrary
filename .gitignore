@@ -15,3 +15,5 @@ storage/objects/*
 !storage/objects/.gitkeep
 .DS_Store
 *.tsbuildinfo
+storage/thumbnails/*
+!storage/thumbnails/.gitkeep

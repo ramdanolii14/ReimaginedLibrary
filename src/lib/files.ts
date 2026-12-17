@@ -12,6 +12,7 @@ export type FileRecord = QueryResultRow & {
   original_name: string;
   stored_name: string;
   thumbnail_name: string | null;
+  hls_ready: boolean;
   mime_type: string;
   size_bytes: string;
   sha256: string;
@@ -30,7 +31,7 @@ export type ArchiveStats = QueryResultRow & {
 const FILE_SELECT = `
   SELECT
     f.id::text AS id, f.slug, f.title, f.description, f.original_name,
-    f.stored_name, f.thumbnail_name, f.mime_type,
+    f.stored_name, f.thumbnail_name, f.hls_ready, f.mime_type,
     f.size_bytes::text AS size_bytes, f.sha256,
     f.downloads::text AS downloads, f.created_at, f.updated_at,
     COALESCE(
@@ -127,6 +128,7 @@ export async function createFileRecord(input: {
   originalName: string;
   storedName: string;
   thumbnailName: string | null;
+  hlsReady: boolean;
   mimeType: string;
   sizeBytes: number;
   sha256: string;
@@ -139,14 +141,14 @@ export async function createFileRecord(input: {
 
     const inserted = await client.query<{ id: string; slug: string }>(
       `INSERT INTO files (
-        slug, title, description, original_name, stored_name, thumbnail_name,
+        slug, title, description, original_name, stored_name, thumbnail_name, hls_ready,
         mime_type, size_bytes, sha256
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING id::text AS id, slug`,
       [
         input.slug, input.title, input.description, input.originalName,
-        input.storedName, input.thumbnailName, input.mimeType,
+        input.storedName, input.thumbnailName, input.hlsReady, input.mimeType,
         input.sizeBytes, input.sha256,
       ],
     );

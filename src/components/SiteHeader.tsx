@@ -14,7 +14,12 @@ export default async function SiteHeader() {
         </Link>
         <nav className="main-nav" aria-label="Main navigation">
           <Link href="/" className="nav-link">The archive</Link>
-          {session ? <Link href="/admin" className="nav-link">Manage</Link> : null}
+          {session ? (
+            <>
+              <Link href="/admin" className="nav-link">Dashboard</Link>
+              <Link href="/admin/files" className="nav-link">Files</Link>
+            </>
+          ) : null}
           <a href="https://github.com/ramdanolii14/ReimaginedLibrary" target="_blank" rel="noreferrer" className="nav-link nav-external">
             Source <ArrowUpRight size={13} />
           </a>

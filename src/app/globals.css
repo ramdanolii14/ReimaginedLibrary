@@ -525,10 +525,24 @@ button:disabled { cursor: wait; opacity: .7; transform: none; }
 }
 .video-player:fullscreen .video-element,
 .video-player:-webkit-full-screen .video-element { object-fit: contain; }
+.video-player.is-custom-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  aspect-ratio: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #080908;
+}
 
 @media (max-width: 680px) and (orientation: portrait) {
   .video-player.is-landscape-fullscreen:fullscreen,
-  .video-player.is-landscape-fullscreen:-webkit-full-screen {
+  .video-player.is-landscape-fullscreen:-webkit-full-screen,
+  .video-player.is-landscape-fullscreen.is-custom-fullscreen {
     position: fixed;
     top: 50%;
     left: 50%;

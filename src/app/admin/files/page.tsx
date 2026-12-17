@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const PAGE_SIZE = 20;
 
 type AdminFilesPageProps = {
-  searchParams: Promise<{ q?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export default async function AdminFilesPage({ searchParams }: AdminFilesPageProps) {

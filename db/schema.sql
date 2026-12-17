@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS files (
     original_name TEXT NOT NULL,
     stored_name VARCHAR(80) NOT NULL UNIQUE,
     thumbnail_name VARCHAR(80),
+    hls_ready BOOLEAN NOT NULL DEFAULT FALSE,
     mime_type VARCHAR(255) NOT NULL DEFAULT 'application/octet-stream',
     size_bytes BIGINT NOT NULL CHECK (size_bytes >= 0),
     sha256 CHAR(64) NOT NULL,
@@ -16,8 +17,9 @@ CREATE TABLE IF NOT EXISTS files (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Migrate databases created before thumbnail support.
+-- Migrate databases created before thumbnail and HLS support.
 ALTER TABLE files ADD COLUMN IF NOT EXISTS thumbnail_name VARCHAR(80);
+ALTER TABLE files ADD COLUMN IF NOT EXISTS hls_ready BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS tags (
     id BIGSERIAL PRIMARY KEY,

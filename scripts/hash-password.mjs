@@ -12,8 +12,10 @@ try {
   }
 
   const hash = await bcrypt.hash(password, 12);
-  console.log("\nCopy this value into ADMIN_PASSWORD_HASH in .env.local:\n");
-  console.log(hash);
+  const escapedHash = hash.replace(/\$/g, "\\$");
+
+  console.log("\nCopy this complete line into .env.local:\n");
+  console.log(`ADMIN_PASSWORD_HASH="${escapedHash}"`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Could not create password hash.");
   process.exitCode = 1;

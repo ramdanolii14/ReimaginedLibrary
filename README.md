@@ -47,9 +47,9 @@ sudo systemctl enable --now postgresql
 
 Generate a URL-friendly password for the database user (hex characters avoid URL-encoding issues):
 
-\`\`\`bash
+```bash
 openssl rand -hex 24
-\`\`\`
+```
 
 Create a dedicated database user and database:
 

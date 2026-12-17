@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Check, ExternalLink, LoaderCircle, Save } from "lucide-react";
+import { ArrowLeft, Check, ExternalLink, LoaderCircle, Save } from "lucide-react";
 import { formatBytes, formatDate } from "@/lib/format";
 
 type EditableFile = {
@@ -37,7 +37,7 @@ export default function AdminFileEditForm({ file }: { file: EditableFile }) {
     setSaved(false);
 
     try {
-      const response = await fetch(\`/api/admin/files/\${file.id}\`, {
+      const response = await fetch(`/api/admin/files/${file.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, originalName, description, tags }),
@@ -105,7 +105,7 @@ export default function AdminFileEditForm({ file }: { file: EditableFile }) {
           <div className="metadata-row"><span>Added</span><strong>{formatDate(file.created_at)}</strong></div>
           <div className="metadata-row"><span>SHA-256</span><strong className="metadata-hash">{file.sha256}</strong></div>
         </div>
-        <Link href={\`/files/\${file.slug}\`} className="text-link" target="_blank">
+        <Link href={`/files/${file.slug}`} className="text-link" target="_blank">
           Open public record <ExternalLink size={14} />
         </Link>
         <p className="admin-edit-note">Editing this record changes its metadata only. The original file, checksum, thumbnail, and generated video stream are not re-encoded.</p>

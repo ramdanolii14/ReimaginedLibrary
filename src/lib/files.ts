@@ -235,14 +235,31 @@ export async function updateFileRecord(
 export async function deleteFileRecord(
   id: string,
 ): Promise<{ stored_name: string; thumbnail_name: string | null } | null> {
-  const result = await query<{ stored_name: string; thumbnail_name: string | null }>(
-    "DELETE FROM files WHERE id = $1 RETURNING stored_name, thumbnail_name",
-    [id],
-  );
+  const client = await getPool().connect();
 
-  if (!result.rows[0]) return null;
-  invalidateStreamFileCache(id);
-  return result.rows[0];
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query<{ stored_name: string; thumbnail_name: string | null }>(
+      "DELETE FROM files WHERE id = $1 RETURNING stored_name, thumbnail_name",
+      [id],
+    );
+
+    if (!result.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query("DELETE FROM tags t WHERE NOT EXISTS (SELECT 1 FROM file_tags ft WHERE ft.tag_id = t.id)");
+    await client.query("COMMIT");
+    invalidateStreamFileCache(id);
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function getArchiveStats(): Promise<ArchiveStats> {

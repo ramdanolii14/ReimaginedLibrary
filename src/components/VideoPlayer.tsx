@@ -45,6 +45,7 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState("1");
   const [fullscreen, setFullscreen] = useState(false);
+  const [customFullscreen, setCustomFullscreen] = useState(false);
   const [isLandscapeVideo, setIsLandscapeVideo] = useState(false);
   const [forceLandscape, setForceLandscape] = useState(false);
 
@@ -235,41 +236,67 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
     const container = playerRef.current;
     if (!container) return;
 
-    try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-        return;
-      }
+    const isMobile = window.matchMedia("(max-width: 680px)").matches;
 
-      await container.requestFullscreen();
-
-      const isMobile = window.matchMedia("(max-width: 680px)").matches;
-      if (!isMobile || !isLandscapeVideo) {
-        setForceLandscape(false);
-        return;
-      }
-
+    if (document.fullscreenElement) {
       try {
-        const orientation = window.screen.orientation;
-        if (typeof orientation?.lock !== "function") {
-          throw new Error("Screen orientation locking is not supported.");
-        }
-
-        await orientation.lock("landscape");
-        setForceLandscape(false);
+        await document.exitFullscreen();
       } catch {
-        // Rotate the fullscreen player with CSS when orientation locking is unavailable.
-        setForceLandscape(true);
+        setError("Could not exit fullscreen mode.");
       }
+      return;
+    }
+
+    if (customFullscreen) {
+      setCustomFullscreen(false);
+      setFullscreen(false);
+      setForceLandscape(false);
+      try {
+        window.screen.orientation.unlock();
+      } catch {
+        // Orientation locking is optional and browser-dependent.
+      }
+      return;
+    }
+
+    try {
+      await container.requestFullscreen();
+      setCustomFullscreen(false);
+      setFullscreen(true);
     } catch {
-      setError("Fullscreen mode is unavailable in this browser.");
+      if (!isMobile) {
+        setError("Fullscreen mode is unavailable in this browser.");
+        return;
+      }
+
+      // Some mobile browsers do not support fullscreen on a custom player element.
+      setCustomFullscreen(true);
+      setFullscreen(true);
+    }
+
+    if (!isMobile || !isLandscapeVideo) {
+      setForceLandscape(false);
+      return;
+    }
+
+    try {
+      const orientation = window.screen.orientation;
+      if (typeof orientation?.lock !== "function") {
+        throw new Error("Screen orientation locking is not supported.");
+      }
+
+      await orientation.lock("landscape");
+      setForceLandscape(false);
+    } catch {
+      // Rotate the fullscreen player with CSS when orientation locking is unavailable.
+      setForceLandscape(true);
     }
   }
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className={`video-player${forceLandscape ? " is-landscape-fullscreen" : ""}`} ref={playerRef}>
+    <div className={`video-player${forceLandscape ? " is-landscape-fullscreen" : ""}${customFullscreen ? " is-custom-fullscreen" : ""}`} ref={playerRef}>
       <video
         ref={videoRef}
         className="video-element"

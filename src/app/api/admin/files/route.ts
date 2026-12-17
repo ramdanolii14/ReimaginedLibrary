@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, unlink } from "node:fs/promises";
+import { mkdir, rm, unlink } from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { createFileRecord } from "@/lib/files";
 import { createThumbnail } from "@/lib/thumbnails";
+import { createHlsStream, isVideoFile } from "@/lib/hls";
 import { slugify } from "@/lib/slugify";
 
 export const runtime = "nodejs";
@@ -43,6 +44,10 @@ function getThumbnailDirectory(): string {
   );
 }
 
+function getHlsDirectory(): string {
+  return path.resolve(process.env.FILE_HLS_PATH || path.join(process.cwd(), "storage", "hls"));
+}
+
 function cleanOriginalName(filename: string): string {
   return path.basename(filename.replace(/\\/g, "/")).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 255) || "download";
 }
@@ -72,10 +77,12 @@ export async function POST(request: NextRequest) {
   const limit = Number.isFinite(configuredLimit) && configuredLimit > 0 ? configuredLimit : DEFAULT_MAX_UPLOAD_BYTES;
   const storageDirectory = getStorageDirectory();
   const thumbnailDirectory = getThumbnailDirectory();
+  const hlsDirectory = getHlsDirectory();
   let upload: StoredUpload | null = null;
   let uploadTask: Promise<void> | null = null;
   let parseError: Error | null = null;
   let generatedThumbnailName: string | null = null;
+  let generatedHlsReady = false;
   const fields: Record<string, string> = {};
 
   try {
@@ -166,6 +173,13 @@ export async function POST(request: NextRequest) {
 
     generatedThumbnailName = thumbnailCreated ? thumbnailName : null;
 
+    if (isVideoFile(upload.mimeType, upload.originalName)) {
+      generatedHlsReady = await createHlsStream(
+        path.join(storageDirectory, upload.storedName),
+        path.join(hlsDirectory, upload.storedName),
+      );
+    }
+
     const slugBase = slugify(title).slice(0, 140) || "file";
     const slug = `${slugBase}-${upload.storedName.slice(0, 8)}`;
 
@@ -176,6 +190,7 @@ export async function POST(request: NextRequest) {
       originalName: upload.originalName,
       storedName: upload.storedName,
       thumbnailName: generatedThumbnailName,
+      hlsReady: generatedHlsReady,
       mimeType: upload.mimeType.slice(0, 255),
       sizeBytes: upload.size,
       sha256: upload.sha256,
@@ -189,6 +204,9 @@ export async function POST(request: NextRequest) {
     }
     if (generatedThumbnailName) {
       await unlink(path.join(thumbnailDirectory, generatedThumbnailName)).catch(() => undefined);
+    }
+    if (generatedHlsReady && upload?.storedName) {
+      await rm(path.join(hlsDirectory, upload.storedName), { recursive: true, force: true }).catch(() => undefined);
     }
 
     const status = error instanceof UploadError ? error.status : 500;

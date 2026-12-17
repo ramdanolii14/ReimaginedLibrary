@@ -259,6 +259,8 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
       return;
     }
 
+    let usingCustomFullscreen = false;
+
     try {
       await container.requestFullscreen();
       setCustomFullscreen(false);
@@ -270,12 +272,18 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
       }
 
       // Some mobile browsers do not support fullscreen on a custom player element.
+      usingCustomFullscreen = true;
       setCustomFullscreen(true);
       setFullscreen(true);
     }
 
     if (!isMobile || !isLandscapeVideo) {
       setForceLandscape(false);
+      return;
+    }
+
+    if (usingCustomFullscreen) {
+      setForceLandscape(true);
       return;
     }
 

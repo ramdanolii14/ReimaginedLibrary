@@ -57,7 +57,7 @@ export default function AdminFileManager({
 
   async function deleteFile(file: ManagedFile) {
     const confirmed = window.confirm(
-      \`Delete "\${file.title}"? This permanently removes the original file, preview, and HLS stream.\`,
+      `Delete "${file.title}"? This permanently removes the original file, preview, and HLS stream.`,
     );
     if (!confirmed) return;
 
@@ -66,7 +66,7 @@ export default function AdminFileManager({
     setNotice("");
 
     try {
-      const response = await fetch(\`/api/admin/files/\${file.id}\`, { method: "DELETE" });
+      const response = await fetch(`/api/admin/files/${file.id}`, { method: "DELETE" });
       const result = await response.json();
 
       if (!response.ok) {
@@ -74,7 +74,7 @@ export default function AdminFileManager({
         return;
       }
 
-      setNotice(\`"\${file.title}" was deleted.\`);
+      setNotice(`"${file.title}" was deleted.`);
       router.refresh();
     } catch {
       setError("The server could not be reached. Try again.");
@@ -87,7 +87,7 @@ export default function AdminFileManager({
     const params = new URLSearchParams();
     if (query) params.set("q", query);
     params.set("page", String(page));
-    return \`/admin/files?\${params.toString()}\`;
+    return `/admin/files?${params.toString()}`;
   }
 
   return (
@@ -132,7 +132,7 @@ export default function AdminFileManager({
                       <td>
                         <div className="admin-file-identity">
                           {file.thumbnail_name ? (
-                            <img src={\`/api/files/\${file.id}/thumbnail\`} alt="" />
+                            <img src={`/api/files/${file.id}/thumbnail`} alt="" />
                           ) : (
                             <span className="admin-file-fallback"><Icon size={19} /></span>
                           )}
@@ -148,17 +148,17 @@ export default function AdminFileManager({
                       <td>
                         <div className="admin-file-actions">
                           <Link
-                            href={\`/admin/files/\${file.id}/edit\`}
+                            href={`/admin/files/${file.id}/edit`}
                             className="admin-file-action"
-                            aria-label={\`Edit \${file.title}\`}
+                            aria-label={`Edit ${file.title}`}
                             title="Edit file"
                           >
                             <Edit3 size={15} />
                           </Link>
                           <Link
-                            href={\`/files/\${file.slug}\`}
+                            href={`/files/${file.slug}`}
                             className="admin-file-action"
-                            aria-label={\`View \${file.title}\`}
+                            aria-label={`View ${file.title}`}
                             title="View public record"
                             target="_blank"
                           >
@@ -167,7 +167,7 @@ export default function AdminFileManager({
                           <button
                             type="button"
                             className="admin-file-action is-danger"
-                            aria-label={\`Delete \${file.title}\`}
+                            aria-label={`Delete ${file.title}`}
                             title="Delete file"
                             disabled={deletingId === file.id}
                             onClick={() => void deleteFile(file)}

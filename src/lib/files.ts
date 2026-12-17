@@ -99,6 +99,56 @@ export function getFileById(id: string): Promise<FileRecord | null> {
   return findFile("id", id);
 }
 
+type StreamFileMetadata = QueryResultRow & {
+  stored_name: string;
+  hls_ready: boolean;
+};
+
+const streamFileCache = new Map<string, {
+  file: StreamFileMetadata | null;
+  expiresAt: number;
+}>();
+
+const STREAM_FILE_CACHE_TTL = 5 * 60 * 1000;
+const MISSING_STREAM_CACHE_TTL = 5 * 1000;
+const STREAM_FILE_CACHE_LIMIT = 1024;
+
+/**
+ * HLS segments are immutable and share one file record. Cache the small
+ * amount of metadata needed to serve them instead of running a full
+ * catalogue query for every segment request.
+ */
+export async function getStreamFileById(id: string): Promise<StreamFileMetadata | null> {
+  const now = Date.now();
+  const cached = streamFileCache.get(id);
+
+  if (cached && cached.expiresAt > now) {
+    streamFileCache.delete(id);
+    streamFileCache.set(id, cached);
+    return cached.file;
+  }
+
+  if (cached) streamFileCache.delete(id);
+
+  const result = await query<StreamFileMetadata>(
+    "SELECT stored_name, hls_ready FROM files WHERE id = $1 LIMIT 1",
+    [id],
+  );
+  const file = result.rows[0] ?? null;
+
+  if (streamFileCache.size >= STREAM_FILE_CACHE_LIMIT) {
+    const oldestKey = streamFileCache.keys().next().value;
+    if (oldestKey) streamFileCache.delete(oldestKey);
+  }
+
+  streamFileCache.set(id, {
+    file,
+    expiresAt: now + (file ? STREAM_FILE_CACHE_TTL : MISSING_STREAM_CACHE_TTL),
+  });
+
+  return file;
+}
+
 export async function getArchiveStats(): Promise<ArchiveStats> {
   const result = await query<ArchiveStats>(`
     SELECT COUNT(*)::text AS file_count,

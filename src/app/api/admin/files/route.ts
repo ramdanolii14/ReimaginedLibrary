@@ -8,6 +8,7 @@ import Busboy from "busboy";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import { createFileRecord } from "@/lib/files";
+import { createThumbnail } from "@/lib/thumbnails";
 import { slugify } from "@/lib/slugify";
 
 export const runtime = "nodejs";
@@ -34,6 +35,12 @@ class UploadError extends Error {
 
 function getStorageDirectory(): string {
   return path.resolve(process.env.FILE_STORAGE_PATH || path.join(process.cwd(), "storage", "objects"));
+}
+
+function getThumbnailDirectory(): string {
+  return path.resolve(
+    process.env.FILE_THUMBNAIL_PATH || path.join(process.cwd(), "storage", "thumbnails"),
+  );
 }
 
 function cleanOriginalName(filename: string): string {
@@ -64,13 +71,16 @@ export async function POST(request: NextRequest) {
   const configuredLimit = Number(process.env.MAX_UPLOAD_BYTES || DEFAULT_MAX_UPLOAD_BYTES);
   const limit = Number.isFinite(configuredLimit) && configuredLimit > 0 ? configuredLimit : DEFAULT_MAX_UPLOAD_BYTES;
   const storageDirectory = getStorageDirectory();
+  const thumbnailDirectory = getThumbnailDirectory();
   let upload: StoredUpload | null = null;
   let uploadTask: Promise<void> | null = null;
   let parseError: Error | null = null;
+  let generatedThumbnailName: string | null = null;
   const fields: Record<string, string> = {};
 
   try {
     await mkdir(storageDirectory, { recursive: true });
+    await mkdir(thumbnailDirectory, { recursive: true });
 
     const parser = Busboy({
       headers: Object.fromEntries(request.headers.entries()),
@@ -147,6 +157,16 @@ export async function POST(request: NextRequest) {
     if (!title) throw new UploadError("A title is required.");
     if (!upload || upload.size <= 0) throw new UploadError("Choose a non-empty file before uploading.");
 
+    const thumbnailName = `${upload.storedName}.webp`;
+    const thumbnailCreated = await createThumbnail(
+      path.join(storageDirectory, upload.storedName),
+      path.join(thumbnailDirectory, thumbnailName),
+      upload.mimeType,
+      upload.originalName,
+    );
+
+    generatedThumbnailName = thumbnailCreated ? thumbnailName : null;
+
     const slugBase = slugify(title).slice(0, 140) || "file";
     const slug = `${slugBase}-${upload.storedName.slice(0, 8)}`;
 
@@ -156,6 +176,7 @@ export async function POST(request: NextRequest) {
       description,
       originalName: upload.originalName,
       storedName: upload.storedName,
+      thumbnailName: generatedThumbnailName,
       mimeType: upload.mimeType.slice(0, 255),
       sizeBytes: upload.size,
       sha256: upload.sha256,
@@ -166,6 +187,9 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (upload?.storedName) {
       await unlink(path.join(storageDirectory, upload.storedName)).catch(() => undefined);
+    }
+    if (generatedThumbnailName) {
+      await unlink(path.join(thumbnailDirectory, generatedThumbnailName)).catch(() => undefined);
     }
 
     const status = error instanceof UploadError ? error.status : 500;

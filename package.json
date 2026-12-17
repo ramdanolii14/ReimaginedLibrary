@@ -7,12 +7,14 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "thumbnails:generate": "tsx scripts/generate-thumbnails.ts"
+    "thumbnails:generate": "tsx scripts/generate-thumbnails.ts",
+    "media:generate": "tsx scripts/generate-thumbnails.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
     "busboy": "^1.6.0",
     "jose": "^6.1.0",
+    "hls.js": "^1.7.5",
     "lucide-react": "^0.562.0",
     "next": "16.5.2",
     "pg": "^8.16.3",

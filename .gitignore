@@ -17,3 +17,5 @@ storage/objects/*
 *.tsbuildinfo
 storage/thumbnails/*
 !storage/thumbnails/.gitkeep
+storage/hls/*
+!storage/hls/.gitkeep

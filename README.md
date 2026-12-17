@@ -45,6 +45,12 @@ sudo -iu postgres initdb -D /var/lib/postgres/data
 sudo systemctl enable --now postgresql
 ```
 
+Generate a URL-friendly password for the database user (hex characters avoid URL-encoding issues):
+
+\`\`\`bash
+openssl rand -hex 24
+\`\`\`
+
 Create a dedicated database user and database:
 
 ```bash
@@ -100,7 +106,7 @@ FILE_STORAGE_PATH="./storage/objects"
 MAX_UPLOAD_BYTES="10737418240"
 ```
 
-Use the same database password that you set when creating the PostgreSQL user. URL-encode special characters in the password if necessary.
+Use the same database password that you set when creating the PostgreSQL user. URL-encode special characters in the password if you choose a password containing reserved URL characters. Set \`NEXT_PUBLIC_SITE_URL\` to the public origin when hosting the archive on another domain.
 
 The default upload limit is 10 GiB. Change `MAX_UPLOAD_BYTES` to the required number of bytes. For example, `2147483648` is 2 GiB.
 

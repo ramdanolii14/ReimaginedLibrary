@@ -80,7 +80,6 @@ export async function POST(request: NextRequest) {
 
   try {
     await mkdir(storageDirectory, { recursive: true });
-    await mkdir(thumbnailDirectory, { recursive: true });
 
     const parser = Busboy({
       headers: Object.fromEntries(request.headers.entries()),

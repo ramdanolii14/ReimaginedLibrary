@@ -104,6 +104,7 @@ ADMIN_PASSWORD_HASH="paste-the-generated-bcrypt-hash-here"
 AUTH_SECRET="paste-the-random-secret-here"
 FILE_STORAGE_PATH="./storage/objects"
 MAX_UPLOAD_BYTES="10737418240"
+NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ```
 
 Use the same database password that you set when creating the PostgreSQL user. URL-encode special characters in the password if you choose a password containing reserved URL characters. Set \`NEXT_PUBLIC_SITE_URL\` to the public origin when hosting the archive on another domain.

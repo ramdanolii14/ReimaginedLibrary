@@ -93,14 +93,14 @@ Generate the administrator password hash:
 node scripts/hash-password.mjs
 ```
 
-Enter a password with at least 12 characters and copy the generated bcrypt hash.
+Enter a password with at least 12 characters. The script prints a complete `ADMIN_PASSWORD_HASH` assignment with dollar signs escaped for Next.js. Copy that entire line into `.env.local`, replacing the existing setting.
 
 Edit `.env.local`:
 
 ```env
 DATABASE_URL="postgresql://reimaginedlibrary:replace-with-a-strong-password@127.0.0.1:5432/reimaginedlibrary"
 ADMIN_EMAIL="admin@example.com"
-ADMIN_PASSWORD_HASH="paste-the-generated-bcrypt-hash-here"
+ADMIN_PASSWORD_HASH="\\$2b\\$12\\$paste-the-escaped-bcrypt-hash-here"
 AUTH_SECRET="paste-the-random-secret-here"
 FILE_STORAGE_PATH="./storage/objects"
 MAX_UPLOAD_BYTES="10737418240"
@@ -108,6 +108,10 @@ NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ```
 
 Use the same database password that you set when creating the PostgreSQL user. URL-encode special characters in the password if you choose a password containing reserved URL characters. Set \`NEXT_PUBLIC_SITE_URL\` to the public origin when hosting the archive on another domain.
+
+
+
+Existing installations with an unescaped bcrypt hash are also supported. The login code checks the raw value in `.env.local` when Next.js has expanded or truncated the value in `process.env`. You can pull the update and restart the development server without editing your current hash setting.
 
 The default upload limit is 10 GiB. Change `MAX_UPLOAD_BYTES` to the required number of bytes. For example, `2147483648` is 2 GiB.
 

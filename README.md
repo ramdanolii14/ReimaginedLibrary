@@ -14,6 +14,8 @@ Only the administrator can upload files. There is no public registration.
 - HTTP range support for resumable downloads
 - PostgreSQL metadata with file contents stored separately on disk
 - Responsive interface with Lucide icons
+- Automatic WebP previews extracted from image, PDF, and video uploads
+- Thumbnail generation for files already in the archive
 
 ## Requirements
 
@@ -25,7 +27,7 @@ Only the administrator can upload files. There is no public registration.
 ## 1. Install packages on Arch Linux
 
 ```bash
-sudo pacman -S --needed nodejs npm postgresql
+sudo pacman -S --needed nodejs npm postgresql poppler ffmpeg
 ```
 
 Check the installed versions:
@@ -103,6 +105,7 @@ ADMIN_EMAIL="admin@example.com"
 ADMIN_PASSWORD_HASH="\\$2b\\$12\\$paste-the-escaped-bcrypt-hash-here"
 AUTH_SECRET="paste-the-random-secret-here"
 FILE_STORAGE_PATH="./storage/objects"
+FILE_THUMBNAIL_PATH="./storage/thumbnails"
 MAX_UPLOAD_BYTES="10737418240"
 NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ```
@@ -112,6 +115,10 @@ Use the same database password that you set when creating the PostgreSQL user. U
 
 
 Existing installations with an unescaped bcrypt hash are also supported. The login code checks the raw value in `.env.local` when Next.js has expanded or truncated the value in `process.env`. You can pull the update and restart the development server without editing your current hash setting.
+
+Image previews are generated with `sharp`. PDF previews use `pdftoppm` from Poppler, and video previews use FFmpeg. Install `poppler` and `ffmpeg` on Arch Linux to enable all three preview types. If a converter is unavailable or a file cannot be decoded, the archive keeps the file and displays its format icon instead.
+
+New uploads generate previews automatically. To generate previews for files already stored in your archive, run the backfill command in the next section.
 
 The default upload limit is 10 GiB. Change `MAX_UPLOAD_BYTES` to the required number of bytes. For example, `2147483648` is 2 GiB.
 
@@ -126,7 +133,15 @@ set +a
 psql "$DATABASE_URL" -f db/schema.sql
 ```
 
-The schema creates the files, tags, and file-tag relationship tables. It can be run again safely.
+The schema creates the files, tags, and file-tag relationship tables. It also adds the `thumbnail_name` column to existing databases. It can be run again safely.
+
+Generate previews for files that were uploaded before thumbnail support:
+
+```bash
+npm run thumbnails:generate
+```
+
+The command scans existing records, extracts previews where supported, and updates their thumbnail metadata. It does not modify or re-encode the original files.
 
 ## 6. Start the application
 
@@ -156,11 +171,13 @@ PostgreSQL stores file metadata and tag relationships. File contents are stored 
 ReimaginedLibrary/
 ├── db/schema.sql
 ├── scripts/hash-password.mjs
+├── scripts/generate-thumbnails.ts
 ├── src/
 │   ├── app/
 │   ├── components/
 │   └── lib/
 ├── storage/objects/
+├── storage/thumbnails/
 ├── .env.local
 └── package.json
 ```
@@ -213,6 +230,7 @@ Keep the database dump and corresponding storage backup from the same point in t
 | `npm run typecheck` | Check TypeScript types |
 | `npm run build` | Create production build |
 | `npm run start` | Start production server |
+| `npm run thumbnails:generate` | Generate missing previews for existing files |
 | `psql "$DATABASE_URL" -f db/schema.sql` | Create database tables |
 | `pg_dump "$DATABASE_URL" --format=custom` | Back up PostgreSQL |
 

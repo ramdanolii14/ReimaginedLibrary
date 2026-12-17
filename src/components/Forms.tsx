@@ -202,7 +202,7 @@ export function UploadForm() {
           </div>
           <div className="upload-progress-foot">
             <span>{formatProgressSize(progress.loaded)}{progress.total > 0 ? ` / ${formatProgressSize(progress.total)}` : ""}</span>
-            <span>{progress.stage === "uploading" ? "Transferring bytes to server" : "Generating previews and video stream"}</span>
+            <span>{progress.stage === "uploading" ? "Transferring bytes to server" : "Saving record and preparing media"}</span>
           </div>
         </div>
       ) : null}

@@ -9,6 +9,8 @@ Only the administrator can upload files. There is no public registration.
 - Public file catalogue with search and tag filters
 - Public downloads without signing in
 - Administrator-only sign in and uploads
+- Live upload progress with a separate server-side media processing state
+- Dedicated admin file manager with search, pagination, metadata editing, filename renaming, and full asset deletion
 - File title, description, original filename, tags, size, MIME type, and SHA-256 checksum
 - Streaming uploads to local storage
 - HTTP range support for resumable downloads
@@ -179,6 +181,8 @@ The LAN commands bind the server to `0.0.0.0`. Allow TCP port 3000 in the host f
 HLS segment metadata is cached in the server process, so PostgreSQL is not queried with the full catalogue query for every segment request. Original downloads continue to use the original uploaded file.
 
 Open [http://localhost:3000/admin/login](http://localhost:3000/admin/login) and sign in with the email and password configured in `.env.local`.
+
+After signing in, use `/admin` for the overview and `/admin/files` to manage the full archive. Each record can be edited at `/admin/files/<file-id>/edit`. Editing a filename changes the public and downloaded filename, while keeping the stored object and its checksum unchanged. Deleting a record removes its database entry, original object, thumbnail, and generated HLS directory.
 
 ## Storage layout
 

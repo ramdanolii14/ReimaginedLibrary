@@ -154,21 +154,29 @@ The command scans existing records, extracts previews and transcodes eligible vi
 
 ## 6. Start the application
 
-Development mode:
+For local development:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+For development access from other devices on the same network:
 
-Build and run the production version:
+```bash
+npm run dev:lan
+```
+
+For normal use and performance testing, prefer the production server. It avoids the extra work performed by the Next.js development server:
 
 ```bash
 npm run typecheck
 npm run build
-npm run start
+npm run start:lan
 ```
+
+The LAN commands bind the server to `0.0.0.0`. Allow TCP port 3000 in the host firewall, then open `http://SERVER_LAN_IP:3000` from another device.
+
+HLS segment metadata is cached in the server process, so PostgreSQL is not queried with the full catalogue query for every segment request. Original downloads continue to use the original uploaded file.
 
 Open [http://localhost:3000/admin/login](http://localhost:3000/admin/login) and sign in with the email and password configured in `.env.local`.
 

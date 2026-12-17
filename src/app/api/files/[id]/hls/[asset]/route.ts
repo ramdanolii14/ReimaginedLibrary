@@ -3,7 +3,7 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
-import { getFileById } from "@/lib/files";
+import { getStreamFileById } from "@/lib/files";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export async function GET(
     return NextResponse.json({ error: "Stream asset not found." }, { status: 404 });
   }
 
-  const file = await getFileById(id);
+  const file = await getStreamFileById(id);
 
   if (!file || !file.hls_ready) {
     return NextResponse.json({ error: "HLS stream is not available." }, { status: 404 });

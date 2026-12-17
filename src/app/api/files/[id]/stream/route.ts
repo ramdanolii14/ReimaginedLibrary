@@ -4,6 +4,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest, NextResponse } from "next/server";
 import { getFileById } from "@/lib/files";
+import { isVideoFile } from "@/lib/hls";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
 
   const file = await getFileById(id);
 
-  if (!file || !file.mime_type.startsWith("video/") || path.basename(file.stored_name) !== file.stored_name) {
+  if (!file || !isVideoFile(file.mime_type, file.original_name) || path.basename(file.stored_name) !== file.stored_name) {
     return NextResponse.json({ error: "Video not found." }, { status: 404 });
   }
 
@@ -68,8 +69,20 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
     status = 206;
   }
 
+  const extension = path.extname(file.original_name).toLowerCase();
+  const fallbackMimeTypes: Record<string, string> = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+    ".ogv": "video/ogg",
+  };
+  const contentType = file.mime_type.startsWith("video/")
+    ? file.mime_type
+    : fallbackMimeTypes[extension] || "application/octet-stream";
+
   const headers = new Headers({
-    "Content-Type": file.mime_type,
+    "Content-Type": contentType,
     "Content-Length": String(end - start + 1),
     "Accept-Ranges": "bytes",
     "Content-Disposition": "inline",

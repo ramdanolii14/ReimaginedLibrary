@@ -112,7 +112,12 @@ The default upload limit is 10 GiB. Change `MAX_UPLOAD_BYTES` to the required nu
 
 ## 5. Create the database tables
 
+Load the values from `.env.local` into the current shell, then apply the schema:
+
 ```bash
+set -a
+source .env.local
+set +a
 psql "$DATABASE_URL" -f db/schema.sql
 ```
 

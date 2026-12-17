@@ -45,6 +45,8 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState("1");
   const [fullscreen, setFullscreen] = useState(false);
+  const [isLandscapeVideo, setIsLandscapeVideo] = useState(false);
+  const [forceLandscape, setForceLandscape] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -55,6 +57,8 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
 
     setLoading(true);
     setError("");
+    setIsLandscapeVideo(false);
+    setForceLandscape(false);
 
     async function attachSource() {
       if (video.canPlayType("application/vnd.apple.mpegurl")) {
@@ -118,8 +122,12 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
 
     void attachSource();
 
-    const handleLoadedMetadata = () => setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+    const handleLoadedMetadata = () => {
+      setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+      setIsLandscapeVideo(video.videoWidth > video.videoHeight);
+    };
     const handleDurationChange = () => setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+    const handleVideoResize = () => setIsLandscapeVideo(video.videoWidth > video.videoHeight);
     const handleTimeUpdate = () => setCurrentTime(video.currentTime);
     const handlePlay = () => setPlaying(true);
     const handlePause = () => setPlaying(false);
@@ -132,6 +140,7 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
 
     video.addEventListener("loadedmetadata", handleLoadedMetadata);
     video.addEventListener("durationchange", handleDurationChange);
+    video.addEventListener("resize", handleVideoResize);
     video.addEventListener("timeupdate", handleTimeUpdate);
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
@@ -146,6 +155,7 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
       video.load();
       video.removeEventListener("loadedmetadata", handleLoadedMetadata);
       video.removeEventListener("durationchange", handleDurationChange);
+      video.removeEventListener("resize", handleVideoResize);
       video.removeEventListener("timeupdate", handleTimeUpdate);
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
@@ -163,7 +173,17 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
 
   useEffect(() => {
     const handleFullscreen = () => {
-      setFullscreen(document.fullscreenElement === playerRef.current);
+      const isPlayerFullscreen = document.fullscreenElement === playerRef.current;
+      setFullscreen(isPlayerFullscreen);
+
+      if (!isPlayerFullscreen) {
+        setForceLandscape(false);
+        try {
+          window.screen.orientation.unlock();
+        } catch {
+          // Some mobile browsers do not expose the Screen Orientation API.
+        }
+      }
     };
 
     document.addEventListener("fullscreenchange", handleFullscreen);
@@ -218,8 +238,28 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
     try {
       if (document.fullscreenElement) {
         await document.exitFullscreen();
-      } else {
-        await container.requestFullscreen();
+        return;
+      }
+
+      await container.requestFullscreen();
+
+      const isMobile = window.matchMedia("(max-width: 680px)").matches;
+      if (!isMobile || !isLandscapeVideo) {
+        setForceLandscape(false);
+        return;
+      }
+
+      try {
+        const orientation = window.screen.orientation;
+        if (typeof orientation?.lock !== "function") {
+          throw new Error("Screen orientation locking is not supported.");
+        }
+
+        await orientation.lock("landscape");
+        setForceLandscape(false);
+      } catch {
+        // Rotate the fullscreen player with CSS when orientation locking is unavailable.
+        setForceLandscape(true);
       }
     } catch {
       setError("Fullscreen mode is unavailable in this browser.");
@@ -229,7 +269,7 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className="video-player" ref={playerRef}>
+    <div className={`video-player${forceLandscape ? " is-landscape-fullscreen" : ""}`} ref={playerRef}>
       <video
         ref={videoRef}
         className="video-element"

@@ -139,7 +139,7 @@ set +a
 psql "$DATABASE_URL" -f db/schema.sql
 ```
 
-The schema creates the files, tags, and file-tag relationship tables. It also adds the `thumbnail_name` column to existing databases. It can be run again safely.
+The schema creates the files, tags, and file-tag relationship tables. It also adds the `thumbnail_name` and `hls_ready` columns to existing databases. It can be run again safely.
 
 Generate previews and HLS renditions for files already in the archive. Load the environment variables in the same terminal session before running the script:
 

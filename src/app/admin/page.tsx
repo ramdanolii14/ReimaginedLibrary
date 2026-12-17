@@ -35,7 +35,10 @@ export default async function AdminPage() {
 
       <div className="section-heading admin-list-heading">
         <div><p className="eyebrow"><span className="eyebrow-line" /> Latest records</p><h2>Recent uploads</h2></div>
-        <Link href="/" className="text-link">View public archive <ArrowUpRight size={14} /></Link>
+        <div className="admin-list-links">
+          <Link href="/admin/files" className="text-link">Manage all files <ArrowUpRight size={14} /></Link>
+          <Link href="/" className="text-link">View public archive <ArrowUpRight size={14} /></Link>
+        </div>
       </div>
 
       {files.length ? (

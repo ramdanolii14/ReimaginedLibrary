@@ -135,9 +135,12 @@ psql "$DATABASE_URL" -f db/schema.sql
 
 The schema creates the files, tags, and file-tag relationship tables. It also adds the `thumbnail_name` column to existing databases. It can be run again safely.
 
-Generate previews for files that were uploaded before thumbnail support:
+Generate previews for files that were uploaded before thumbnail support. Load the environment variables in the same terminal session before running the script:
 
 ```bash
+set -a
+source .env.local
+set +a
 npm run thumbnails:generate
 ```
 
@@ -214,10 +217,10 @@ Create a database dump:
 pg_dump "$DATABASE_URL" --format=custom --file=reimagined-library.dump
 ```
 
-Copy the storage directory to another disk or backup location:
+Copy the complete storage directory, including originals and generated thumbnails, to another disk or backup location:
 
 ```bash
-rsync -a --info=progress2 ./storage/objects/ /path/to/backup/reimagined-library-objects/
+rsync -a --info=progress2 ./storage/ /path/to/backup/reimagined-library-storage/
 ```
 
 Keep the database dump and corresponding storage backup from the same point in time.

@@ -12,9 +12,12 @@ Only the administrator can upload files. There is no public registration.
 - File title, description, original filename, tags, size, MIME type, and SHA-256 checksum
 - Streaming uploads to local storage
 - HTTP range support for resumable downloads
+- HLS renditions encoded as H.264/AAC with approximately 2 MB target segments
 - PostgreSQL metadata with file contents stored separately on disk
 - Responsive interface with Lucide icons
 - Automatic WebP previews extracted from image, PDF, and video uploads
+- HLS video streaming with a custom player and seekable segments
+- Original video downloads remain a single, complete file
 - Thumbnail generation for files already in the archive
 
 ## Requirements
@@ -106,6 +109,7 @@ ADMIN_PASSWORD_HASH="\$2b\$12\$paste-the-escaped-bcrypt-hash-here"
 AUTH_SECRET="paste-the-random-secret-here"
 FILE_STORAGE_PATH="./storage/objects"
 FILE_THUMBNAIL_PATH="./storage/thumbnails"
+FILE_HLS_PATH="./storage/hls"
 MAX_UPLOAD_BYTES="10737418240"
 NEXT_PUBLIC_SITE_URL="http://localhost:3000"
 ```
@@ -116,9 +120,11 @@ Use the same database password that you set when creating the PostgreSQL user. U
 
 Existing installations with an unescaped bcrypt hash are also supported. The login code checks the raw value in `.env.local` when Next.js has expanded or truncated the value in `process.env`. You can pull the update and restart the development server without editing your current hash setting.
 
-Image previews are generated with `sharp`. PDF previews use `pdftoppm` from Poppler, and video previews use FFmpeg. Install `poppler` and `ffmpeg` on Arch Linux to enable all three preview types. If a converter is unavailable or a file cannot be decoded, the archive keeps the file and displays its format icon instead.
+Image previews are generated with `sharp`. PDF previews use `pdftoppm` from Poppler. Video previews and HLS streams use FFmpeg. Install `poppler` and `ffmpeg` on Arch Linux. If a converter is unavailable or a file cannot be decoded, the archive keeps the original file and uses the appropriate fallback.
 
-New uploads generate previews automatically. To generate previews for files already stored in your archive, run the backfill command in the next section.
+New uploads generate previews and HLS renditions automatically. Videos are transcoded into an H.264/AAC streaming copy, limited to 720p, with 9-second HLS target segments. The video bitrate is capped so ordinary segments stay close to 2 MB. HLS cuts are aligned to keyframes, so the segment size is approximate rather than an exact 2 MB byte boundary.
+
+The original uploaded video is kept untouched. The Download button always serves that original as one complete file. HLS segments are only used by the online player.
 
 The default upload limit is 10 GiB. Change `MAX_UPLOAD_BYTES` to the required number of bytes. For example, `2147483648` is 2 GiB.
 
@@ -135,16 +141,16 @@ psql "$DATABASE_URL" -f db/schema.sql
 
 The schema creates the files, tags, and file-tag relationship tables. It also adds the `thumbnail_name` column to existing databases. It can be run again safely.
 
-Generate previews for files that were uploaded before thumbnail support. Load the environment variables in the same terminal session before running the script:
+Generate previews and HLS renditions for files already in the archive. Load the environment variables in the same terminal session before running the script:
 
 ```bash
 set -a
 source .env.local
 set +a
-npm run thumbnails:generate
+npm run media:generate
 ```
 
-The command scans existing records, extracts previews where supported, and updates their thumbnail metadata. It does not modify or re-encode the original files.
+The command scans existing records, extracts previews and transcodes eligible videos into HLS, then updates the corresponding metadata. It does not modify or re-encode the original files.
 
 ## 6. Start the application
 
@@ -175,12 +181,14 @@ ReimaginedLibrary/
 ├── db/schema.sql
 ├── scripts/hash-password.mjs
 ├── scripts/generate-thumbnails.ts
+├── src/components/VideoPlayer.tsx
 ├── src/
 │   ├── app/
 │   ├── components/
 │   └── lib/
 ├── storage/objects/
 ├── storage/thumbnails/
+├── storage/hls/
 ├── .env.local
 └── package.json
 ```
@@ -217,7 +225,7 @@ Create a database dump:
 pg_dump "$DATABASE_URL" --format=custom --file=reimagined-library.dump
 ```
 
-Copy the complete storage directory, including originals and generated thumbnails, to another disk or backup location:
+Copy the complete storage directory, including originals, thumbnails, and HLS segments, to another disk or backup location:
 
 ```bash
 rsync -a --info=progress2 ./storage/ /path/to/backup/reimagined-library-storage/
@@ -233,7 +241,7 @@ Keep the database dump and corresponding storage backup from the same point in t
 | `npm run typecheck` | Check TypeScript types |
 | `npm run build` | Create production build |
 | `npm run start` | Start production server |
-| `npm run thumbnails:generate` | Generate missing previews for existing files |
+| `npm run media:generate` | Generate missing previews and HLS streams |
 | `psql "$DATABASE_URL" -f db/schema.sql` | Create database tables |
 | `pg_dump "$DATABASE_URL" --format=custom` | Back up PostgreSQL |
 

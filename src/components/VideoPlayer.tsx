@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type Hls from "hls.js";
 import {
   Maximize,
@@ -158,6 +158,10 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
   }, [sourceUrl]);
 
   useEffect(() => {
+    if (videoRef.current) videoRef.current.volume = 0.85;
+  }, []);
+
+  useEffect(() => {
     const handleFullscreen = () => {
       setFullscreen(document.fullscreenElement === playerRef.current);
     };
@@ -266,7 +270,7 @@ export default function VideoPlayer({ sourceUrl, posterUrl, title }: VideoPlayer
             max={duration || 0}
             step="0.1"
             value={Math.min(currentTime, duration || 0)}
-            style={{ "--progress": `${progress}%` } as React.CSSProperties}
+            style={{ "--progress": `${progress}%` } as CSSProperties}
             onChange={(event) => {
               const value = Number(event.target.value);
               if (videoRef.current) videoRef.current.currentTime = value;

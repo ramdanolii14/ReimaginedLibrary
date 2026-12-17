@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ArrowDownToLine, ArrowLeft, CalendarDays, Check, FileArchive, FileCode2, FileImage, FileText, Fingerprint, HardDrive, ShieldCheck } from "lucide-react";
 import { getFileBySlug } from "@/lib/files";
 import { formatBytes, formatDate, getExtension } from "@/lib/format";
+import { isVideoFile } from "@/lib/hls";
+import VideoPlayer from "@/components/VideoPlayer";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,10 @@ export default async function FileDetailPage({ params }: FilePageProps) {
   if (!file) notFound();
 
   const Visual = getFileVisual(file.mime_type);
+  const videoFile = isVideoFile(file.mime_type, file.original_name);
+  const videoSource = file.hls_ready
+    ? `/api/files/${file.id}/hls/index.m3u8`
+    : `/api/files/${file.id}/stream`;
 
   return (
     <section className="detail-page">
@@ -40,7 +46,13 @@ export default async function FileDetailPage({ params }: FilePageProps) {
         <div className="detail-main">
           <p className="eyebrow"><span className="eyebrow-line" /> Archive record / {file.id.slice(0, 8).toUpperCase()}</p>
 
-          {file.thumbnail_name ? (
+          {videoFile ? (
+            <VideoPlayer
+              sourceUrl={videoSource}
+              posterUrl={file.thumbnail_name ? `/api/files/${file.id}/thumbnail` : undefined}
+              title={file.title}
+            />
+          ) : file.thumbnail_name ? (
             <div className="detail-preview">
               <img
                 src={`/api/files/${file.id}/thumbnail`}
